@@ -3,13 +3,17 @@ import { seedGroup } from "./helpers/firestore-helpers";
 import { expect, test } from "./helpers/fixtures";
 import { seedWrappedSnapshot } from "./helpers/wrapped-admin";
 
-function snapshotFor(groupId: string, userId: string): GroupWrapped {
+function snapshotFor(
+	groupId: string,
+	userId: string,
+	year = 2025,
+): GroupWrapped {
 	return {
 		group: {
 			id: groupId,
 			name: "Creekside Birders",
-			year: 2025,
-			generatedAt: "2025-12-31T12:00:00.000Z",
+			year,
+			generatedAt: `${year}-12-31T12:00:00.000Z`,
 			memberCount: 1,
 			activeMemberCount: 1,
 			totalSightings: 4,
@@ -88,6 +92,67 @@ function snapshotFor(groupId: string, userId: string): GroupWrapped {
 }
 
 test.describe("Birdwatcher Wrapped", () => {
+	test("home entry prefers the current year when that snapshot exists", async ({
+		authenticatedPage: page,
+		user,
+	}) => {
+		const groupId = await seedGroup({
+			name: "Creekside Birders",
+			ownerId: user.uid,
+			memberIds: [user.uid],
+		});
+		const currentYear = Number(
+			new Intl.DateTimeFormat("en", {
+				timeZone: "Europe/Helsinki",
+				year: "numeric",
+			}).format(new Date()),
+		);
+		await seedWrappedSnapshot(
+			groupId,
+			currentYear - 1,
+			snapshotFor(groupId, user.uid, currentYear - 1),
+		);
+		await seedWrappedSnapshot(
+			groupId,
+			currentYear,
+			snapshotFor(groupId, user.uid, currentYear),
+		);
+
+		await page.goto("/");
+		await expect(page.locator(".wrapped-entry-link")).toHaveAttribute(
+			"href",
+			`/wrapped/${currentYear}?group=${groupId}`,
+		);
+	});
+
+	test("home entry falls back to the previous year when current is missing", async ({
+		authenticatedPage: page,
+		user,
+	}) => {
+		const groupId = await seedGroup({
+			name: "Creekside Birders",
+			ownerId: user.uid,
+			memberIds: [user.uid],
+		});
+		const currentYear = Number(
+			new Intl.DateTimeFormat("en", {
+				timeZone: "Europe/Helsinki",
+				year: "numeric",
+			}).format(new Date()),
+		);
+		await seedWrappedSnapshot(
+			groupId,
+			currentYear - 1,
+			snapshotFor(groupId, user.uid, currentYear - 1),
+		);
+
+		await page.goto("/");
+		await expect(page.locator(".wrapped-entry-link")).toHaveAttribute(
+			"href",
+			`/wrapped/${currentYear - 1}?group=${groupId}`,
+		);
+	});
+
 	test("navigates the mobile deck, answers the quiz, and supports keyboard controls", async ({
 		authenticatedPage: page,
 		user,
