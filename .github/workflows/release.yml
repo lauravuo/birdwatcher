@@ -17,8 +17,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
+          node-version-file: ".nvmrc"
+          cache: "npm"
       - run: npm pkg delete scripts.prepare
       - run: npm ci
       - run: npm run build
@@ -47,12 +47,11 @@ jobs:
         if: always()
         run: rm -f "$HOME/gcp_key.json"
 
-          
       - name: Deploy Hosting
         if: steps.semantic.outputs.new_release_published == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          repoToken: '${{ secrets.GITHUB_TOKEN }}'
-          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_BIRD_WATCHER }}'
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_BIRD_WATCHER }}"
           channelId: live
           projectId: birdwatcher-ac749
