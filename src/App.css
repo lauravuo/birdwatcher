@@ -544,6 +544,11 @@ div.sighting-bg {
 	transition: color 0.2s;
 }
 
+.breadcrumbs a {
+	color: var(--text-secondary);
+	text-decoration: none;
+}
+
 .bird-image-attribution a:hover {
 	color: var(--accent-hover);
 	text-decoration: underline;
@@ -634,17 +639,17 @@ div.sighting-bg {
 	font-size: 1em;
 }
 
+.form-textarea {
+	resize: vertical;
+	min-height: 80px;
+}
+
 .add-sighting-form input[type="date"]:focus,
 .form-input:focus,
 .form-textarea:focus {
 	outline: 2px solid var(--accent-primary);
 	outline-offset: 2px;
 	border-color: var(--accent-primary);
-}
-
-.form-textarea {
-	resize: vertical;
-	min-height: 80px;
 }
 
 /* Bird Autocomplete */
@@ -790,13 +795,13 @@ div.sighting-bg {
 	transition: background-color 0.2s;
 }
 
-.location-button:hover:not(:disabled) {
-	background: var(--accent-hover);
-}
-
 .location-button:disabled {
 	opacity: 0.6;
 	cursor: not-allowed;
+}
+
+.location-button:hover:not(:disabled) {
+	background: var(--accent-hover);
 }
 
 .location-clear-button {
@@ -910,17 +915,17 @@ div.sighting-bg {
 		opacity 0.2s;
 }
 
+.submit-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
 .submit-button:hover:not(:disabled) {
 	background: var(--accent-hover);
 }
 
 .submit-button:active:not(:disabled) {
 	background: #4a52d9;
-}
-
-.submit-button:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
 }
 
 /* Submit Button (Add Sighting Form) */
@@ -942,6 +947,12 @@ div.sighting-bg {
 		box-shadow 0.2s;
 }
 
+.submit-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
 .submit-btn:hover:not(:disabled) {
 	background: var(--accent-hover);
 	box-shadow: 0 4px 12px rgba(100, 108, 255, 0.4);
@@ -951,12 +962,6 @@ div.sighting-bg {
 .submit-btn:active:not(:disabled) {
 	background: #4a52d9;
 	transform: translateY(0);
-}
-
-.submit-btn:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
-	box-shadow: none;
 }
 
 .submit-error {
@@ -1026,11 +1031,6 @@ div.sighting-bg {
 	color: var(--text-primary);
 	font-weight: 500;
 	pointer-events: none;
-}
-
-.breadcrumbs a {
-	color: var(--text-secondary);
-	text-decoration: none;
 }
 
 /* Toggle Button */

@@ -1,4 +1,5 @@
 ---
+
 name: commit-and-push
 description: Commit local changes, push to remote, create a PR, and ensure all checks pass before marking it ready for review.
 ---
@@ -83,6 +84,7 @@ git commit -m "<commit message>"
 ### 4. Handle Pre-Commit Hook Failures
 
 The pre-commit hook runs:
+
 1. `npm run format` (Biome formatter — may modify files)
 2. `npm run build` (TypeScript compilation)
 3. `npm test` (Vitest unit tests)
@@ -90,6 +92,7 @@ The pre-commit hook runs:
 If the commit fails:
 
 - **Formatting issues**: The formatter auto-fixes files. Stage the newly formatted files and retry the commit:
+
   ```bash
   git add -A
   git commit -m "<same commit message>"
@@ -123,10 +126,10 @@ This kills any process on ports 8080, 9099, 4000, 4400 and removes `.firebase/em
 
 #### Rules for the emulator
 
-* ✅ Always run `npm run clean:emulators` before `npm run test:e2e:emulator`
-* ✅ `test:e2e:emulator` manages the full emulator lifecycle automatically via `emulators:exec`
-* ❌ Do NOT run `npm run emulator:start` before `test:e2e:emulator` — they will conflict on ports
-* ❌ Do NOT run `npm run test:e2e` directly without an emulator already running
+- ✅ Always run `npm run clean:emulators` before `npm run test:e2e:emulator`
+- ✅ `test:e2e:emulator` manages the full emulator lifecycle automatically via `emulators:exec`
+- ❌ Do NOT run `npm run emulator:start` before `test:e2e:emulator` — they will conflict on ports
+- ❌ Do NOT run `npm run test:e2e` directly without an emulator already running
 
 If the push fails due to E2E test failures:
 
@@ -134,14 +137,15 @@ If the push fails due to E2E test failures:
 2. Review the Playwright test output to identify the failing test(s).
 3. Fix the issue in the source code or test files.
 4. Stage and commit the fix (a new commit — don't amend unless it's trivial):
-  ```bash
-  git add -A
-  git commit -m "fix: resolve e2e test failure in <test-name>"
-  ```
+```bash
+git add -A
+git commit -m "fix: resolve e2e test failure in <test-name>"
+```
+
 5. Retry the push:
-  ```bash
-  npm run clean:emulators && git push -u origin <branch-name>
-  ```
+```bash
+npm run clean:emulators && git push -u origin <branch-name>
+```
 
 Repeat until the push succeeds.
 
@@ -187,6 +191,7 @@ gh pr checks --watch
 ```
 
 This will block until all checks complete. The PR CI workflow (`pr.yml`) runs:
+
 1. `npm run lint`
 2. `npm run test`
 3. `npm run build`
@@ -197,15 +202,18 @@ This will block until all checks complete. The PR CI workflow (`pr.yml`) runs:
 If checks fail:
 
 1. Review the failure details:
+
    ```bash
    gh pr checks
    ```
 2. View the CI logs for the failing job:
+
    ```bash
    gh run view --log-failed
    ```
 3. Fix the issue locally.
 4. Stage, commit, and push the fix:
+
    ```bash
    git add -A
    git commit -m "fix: resolve CI failure — <brief description>"
@@ -234,6 +242,7 @@ gh pr view --web
 - **Merge conflicts**: If `git rebase origin/main` causes conflicts, resolve them manually, then `git rebase --continue`.
 - **Auth failures**: If `gh` commands fail with authentication errors, run `gh auth login` first.
 - **Stale branch**: If the PR falls behind `main`, rebase and force-push:
+
   ```bash
   git fetch origin main
   git rebase origin/main
