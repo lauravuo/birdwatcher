@@ -6,6 +6,6 @@ export default defineConfig({
 		globals: true,
 		environment: "happy-dom", // or jsdom
 		exclude: ["**/node_modules/**", "**/dist/**", "**/e2e/**"],
-		setupFiles: ["./src/test/setup.ts"],
+		setupFiles: ["./tests/setup.ts"],
 	},
 });
