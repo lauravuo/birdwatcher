@@ -1,0 +1,93 @@
+# Configure these environment variables for the "wrapped" GitHub environment:
+# GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT, and FIREBASE_PROJECT_ID.
+# Bind the provider to this repository/environment and grant the service account
+# roles/datastore.user on the target project. The workflow never deploys rules.
+name: Generate Birdwatcher Wrapped
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        type: string
+        required: true
+        default: "2026"
+        description: 4-digit year (e.g. 2026)
+      group_id:
+        type: string
+        required: false
+        description: Optional single group ID (blank = all groups)
+      time_zone:
+        type: string
+        required: false
+        default: Europe/Helsinki
+      dry_run:
+        type: boolean
+        required: false
+        default: true
+        description: Compute and validate without writing to Firestore
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: generate-wrapped-${{ inputs.year }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate annual snapshots
+    runs-on: ubuntu-latest
+    environment: wrapped
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
+          project_id: ${{ env.FIREBASE_PROJECT_ID }}
+
+      - name: Generate wrapped snapshots
+        id: generate
+        env:
+          YEAR: ${{ inputs.year }}
+          GROUP_ID: ${{ inputs.group_id }}
+          TIME_ZONE: ${{ inputs.time_zone }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$YEAR" =~ ^[0-9]{4}$ ]]; then
+            echo "YEAR must contain exactly four digits" >&2
+            exit 1
+          fi
+
+          args=(--year "$YEAR" --time-zone "$TIME_ZONE")
+          if [[ -n "$GROUP_ID" ]]; then
+            args+=(--group "$GROUP_ID")
+          fi
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+
+          summary_output="$(npm run --silent wrapped:generate -- "${args[@]}")"
+          printf '%s\n' "$summary_output"
+          summary_lines="$(printf '%s\n' "$summary_output" | sed -n '/^\[wrapped\] members=/p' | sed 's/ groupId=.*$//')"
+          if [[ -z "$summary_lines" ]]; then
+            summary_lines="No eligible groups."
+          fi
+          printf '```text\n%s\n```\n' "$summary_lines" >> "$GITHUB_STEP_SUMMARY"

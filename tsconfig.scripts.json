@@ -1,0 +1,14 @@
+{
+	"extends": "./tsconfig.node.json",
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
+		"types": ["node", "vitest/globals"]
+	},
+	"include": [
+		"scripts/**/*.ts",
+		"tests/unit/wrapped-generator-utils.test.ts",
+		"src/lib/wrapped.ts",
+		"src/lib/wrapped/**/*.ts",
+		"src/types/**/*.ts"
+	]
+}
