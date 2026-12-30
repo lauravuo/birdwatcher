@@ -10,9 +10,7 @@ const getEnvVar = (key: string, defaultValue = ""): string => {
 		return import.meta.env[key];
 	}
 	// 2. Try Node's process.env (for tests)
-	// @ts-expect-error
 	if (typeof process !== "undefined" && process.env?.[key]) {
-		// @ts-expect-error
 		return process.env[key] as string;
 	}
 	return defaultValue;

@@ -4,7 +4,7 @@ import type { User } from "firebase/auth";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { setDoc } from "firebase/firestore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider, useAuth } from "../../src/contexts/AuthContext";
 
 vi.mock("firebase/auth", async () => ({
 	getAuth: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("firebase/firestore", () => ({
 	setDoc: vi.fn(),
 }));
 
-vi.mock("../lib/firebase", () => ({
+vi.mock("../../src/lib/firebase", () => ({
 	auth: {},
 	db: {},
 	googleProvider: {},

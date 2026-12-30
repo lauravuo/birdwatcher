@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import App from "./App";
-import i18n from "./i18n";
+import App from "../src/App";
+import i18n from "../src/i18n";
 
 // Mock firebase
 vi.mock("firebase/auth", async () => ({
@@ -14,7 +14,7 @@ vi.mock("firebase/auth", async () => ({
 	GoogleAuthProvider: vi.fn(),
 }));
 
-vi.mock("./lib/firebase", () => ({
+vi.mock("../src/lib/firebase", () => ({
 	auth: {},
 	googleProvider: {},
 	db: {},
