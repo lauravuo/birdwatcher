@@ -5,6 +5,9 @@
 name: Generate Birdwatcher Wrapped
 
 on:
+  schedule:
+    # Noon in Europe/Helsinki on December 31.
+    - cron: "0 10 31 12 *"
   workflow_dispatch:
     inputs:
       year:
@@ -31,7 +34,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: generate-wrapped-${{ inputs.year }}
+  group: generate-wrapped
   cancel-in-progress: false
 
 jobs:
@@ -43,6 +46,11 @@ jobs:
       FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      EVENT_NAME: ${{ github.event_name }}
+      INPUT_YEAR: ${{ inputs.year }}
+      GROUP_ID: ${{ inputs.group_id }}
+      TIME_ZONE: ${{ inputs.time_zone || 'Europe/Helsinki' }}
+      DRY_RUN: ${{ inputs.dry_run || 'false' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -62,14 +70,15 @@ jobs:
 
       - name: Generate wrapped snapshots
         id: generate
-        env:
-          YEAR: ${{ inputs.year }}
-          GROUP_ID: ${{ inputs.group_id }}
-          TIME_ZONE: ${{ inputs.time_zone }}
-          DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
           set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            YEAR="$(TZ="$TIME_ZONE" date +%Y)"
+          else
+            YEAR="$INPUT_YEAR"
+          fi
 
           if [[ ! "$YEAR" =~ ^[0-9]{4}$ ]]; then
             echo "YEAR must contain exactly four digits" >&2

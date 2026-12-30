@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	Link,
@@ -35,6 +35,43 @@ const SightingDetails = lazy(() =>
 		default: m.SightingDetails,
 	})),
 );
+const WrappedPage = lazy(() => import("./features/wrapped/wrapped-page"));
+
+class WrappedLoadBoundary extends Component<
+	{ children: ReactNode },
+	{ failed: boolean }
+> {
+	state = { failed: false };
+
+	static getDerivedStateFromError() {
+		return { failed: true };
+	}
+
+	componentDidCatch(error: Error) {
+		console.error("Wrapped route failed to load:", error);
+	}
+
+	render() {
+		if (this.state.failed) {
+			return <WrappedChunkError />;
+		}
+		return this.props.children;
+	}
+}
+
+function WrappedChunkError() {
+	const { t } = useTranslation();
+	return (
+		<div role="alert" style={{ padding: "2rem", textAlign: "center" }}>
+			<h1>{t("wrapped.title")}</h1>
+			<p>{t("wrapped.chunkError")}</p>
+			<button type="button" onClick={() => window.location.reload()}>
+				{t("wrapped.retry")}
+			</button>{" "}
+			<Link to="/">{t("wrapped.backToApp")}</Link>
+		</div>
+	);
+}
 
 function AuthenticatedApp() {
 	const { currentUser, logout } = useAuth();
@@ -55,7 +92,11 @@ function AuthenticatedApp() {
 	const urlGroupId = match?.params.groupId;
 
 	// Active group is either from URL or first found group
-	const activeGroupId = urlGroupId || (groups.length > 0 ? groups[0].id : null);
+	const searchGroupId = new URLSearchParams(location.search).get("group");
+	const activeGroupId =
+		urlGroupId || searchGroupId || (groups.length > 0 ? groups[0].id : null);
+	const isWrappedRoute = location.pathname.startsWith("/wrapped/");
+	const latestWrappedYear = new Date().getFullYear() - 1;
 
 	return (
 		<div className="app-container">
@@ -87,8 +128,20 @@ function AuthenticatedApp() {
 					</div>
 				</div>
 			</header>
-			<Breadcrumbs />
+			{!isWrappedRoute && <Breadcrumbs />}
 			<main>
+				{location.pathname === "/" && activeGroupId && (
+					<Link
+						to={`/wrapped/${latestWrappedYear}?group=${encodeURIComponent(activeGroupId)}`}
+						className="wrapped-entry-link"
+					>
+						<span>{t("wrapped.entryEyebrow")}</span>
+						<strong>
+							{t("wrapped.entryTitle", { year: latestWrappedYear })}
+						</strong>
+						<span aria-hidden="true">→</span>
+					</Link>
+				)}
 				<div className="card">
 					<Suspense fallback={<Loading />}>
 						<Routes>
@@ -102,11 +155,19 @@ function AuthenticatedApp() {
 								path="/groups/:groupId/members/:userId/sightings/:sightingId"
 								element={<SightingDetails />}
 							/>
+							<Route
+								path="/wrapped/:year"
+								element={
+									<WrappedLoadBoundary>
+										<WrappedPage />
+									</WrappedLoadBoundary>
+								}
+							/>
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Routes>
 					</Suspense>
 				</div>
-				{groups.length > 0 && activeGroupId && (
+				{!isWrappedRoute && groups.length > 0 && activeGroupId && (
 					<AddSightingButton activeGroupId={activeGroupId} />
 				)}
 			</main>
