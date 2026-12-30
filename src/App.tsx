@@ -1,4 +1,11 @@
-import { Component, lazy, type ReactNode, Suspense } from "react";
+import {
+	Component,
+	lazy,
+	type ReactNode,
+	Suspense,
+	useEffect,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
 	Link,
@@ -13,6 +20,7 @@ import { Breadcrumbs } from "./components/Breadcrumbs";
 import { Loading } from "./components/Loading";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { useUserGroups } from "./hooks/useUserGroups";
+import { getLatestAvailableWrappedYear } from "./lib/firestore";
 import "./App.css";
 
 // Lazy-load route components
@@ -77,7 +85,45 @@ function AuthenticatedApp() {
 	const { currentUser, logout } = useAuth();
 	const { t } = useTranslation();
 	const location = useLocation();
-	const { groups } = useUserGroups();
+	const { groups, loading: groupsLoading } = useUserGroups();
+	const searchGroupId = new URLSearchParams(location.search).get("group");
+	const match = matchPath({ path: "/groups/:groupId/*" }, location.pathname);
+	const urlGroupId = match?.params.groupId;
+	const activeGroupId =
+		urlGroupId || searchGroupId || (groups.length > 0 ? groups[0].id : null);
+	const [latestWrappedYear, setLatestWrappedYear] = useState<number | null>(
+		null,
+	);
+
+	const isWrappedRoute = location.pathname.startsWith("/wrapped/");
+
+	useEffect(() => {
+		if (
+			!currentUser ||
+			groupsLoading ||
+			location.pathname !== "/" ||
+			!activeGroupId ||
+			!groups.some(({ id }) => id === activeGroupId)
+		) {
+			setLatestWrappedYear(null);
+			return;
+		}
+
+		let cancelled = false;
+		setLatestWrappedYear(null);
+		getLatestAvailableWrappedYear(activeGroupId)
+			.then((year) => {
+				if (!cancelled) setLatestWrappedYear(year);
+			})
+			.catch((error: unknown) => {
+				if (!cancelled) {
+					console.error("Failed to check for a Wrapped snapshot:", error);
+				}
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [activeGroupId, currentUser, groups, groupsLoading, location.pathname]);
 
 	if (!currentUser) {
 		return (
@@ -86,17 +132,6 @@ function AuthenticatedApp() {
 			</Suspense>
 		);
 	}
-
-	// Try to get groupId from current path
-	const match = matchPath({ path: "/groups/:groupId/*" }, location.pathname);
-	const urlGroupId = match?.params.groupId;
-
-	// Active group is either from URL or first found group
-	const searchGroupId = new URLSearchParams(location.search).get("group");
-	const activeGroupId =
-		urlGroupId || searchGroupId || (groups.length > 0 ? groups[0].id : null);
-	const isWrappedRoute = location.pathname.startsWith("/wrapped/");
-	const latestWrappedYear = new Date().getFullYear() - 1;
 
 	return (
 		<div className="app-container">
@@ -130,18 +165,20 @@ function AuthenticatedApp() {
 			</header>
 			{!isWrappedRoute && <Breadcrumbs />}
 			<main>
-				{location.pathname === "/" && activeGroupId && (
-					<Link
-						to={`/wrapped/${latestWrappedYear}?group=${encodeURIComponent(activeGroupId)}`}
-						className="wrapped-entry-link"
-					>
-						<span>{t("wrapped.entryEyebrow")}</span>
-						<strong>
-							{t("wrapped.entryTitle", { year: latestWrappedYear })}
-						</strong>
-						<span aria-hidden="true">→</span>
-					</Link>
-				)}
+				{location.pathname === "/" &&
+					activeGroupId &&
+					latestWrappedYear !== null && (
+						<Link
+							to={`/wrapped/${latestWrappedYear}?group=${encodeURIComponent(activeGroupId)}`}
+							className="wrapped-entry-link"
+						>
+							<span>{t("wrapped.entryEyebrow")}</span>
+							<strong>
+								{t("wrapped.entryTitle", { year: latestWrappedYear })}
+							</strong>
+							<span aria-hidden="true">→</span>
+						</Link>
+					)}
 				<div className="card">
 					<Suspense fallback={<Loading />}>
 						<Routes>

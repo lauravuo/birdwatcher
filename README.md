@@ -8,6 +8,7 @@ A mobile-first web application for birdwatchers to track and share their sightin
 - **Group Management**: Create or join birdwatching groups.
 - **Recognitions**: Log bird sightings with month validation.
 - **Statistics**: View monthly and yearly stats for yourself and your group.
+- **Annual Wrapped**: Open the seasonal entry on the home page (current-year snapshot first, previous year as fallback), or visit `/wrapped/:year` (add `?group=<groupId>` to choose a group). You must be signed in, belong to the group, and have a generated snapshot for that year.
 - **Mobile-First Design**: Optimized for use in the field.
 
 ## Tech Stack
